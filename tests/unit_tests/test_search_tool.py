@@ -294,17 +294,37 @@ def test_parallel_search_tool_is_alias_of_parallel_web_search_tool() -> None:
 class TestValidateMode:
     def test_passthrough(self) -> None:
         assert _validate_mode("turbo") == "turbo"
+        assert _validate_mode("fast") == "fast"
         assert _validate_mode("basic") == "basic"
         assert _validate_mode("advanced") == "advanced"
         assert _validate_mode(None) is None
 
     def test_legacy_now_raises(self) -> None:
         # The DeprecationWarning shim was removed in 0.4.0; legacy mode strings
-        # now raise instead of being mapped.
-        for legacy in ("one-shot", "agentic", "fast"):
+        # now raise instead of being mapped. ("fast" is a current API mode again.)
+        for legacy in ("one-shot", "agentic"):
             with pytest.raises(ValueError, match="Invalid mode"):
                 _validate_mode(legacy)
 
     def test_invalid(self) -> None:
         with pytest.raises(ValueError, match="Invalid mode"):
             _validate_mode("nonsense")
+
+
+@pytest.mark.parametrize("mode", ["turbo", "fast", "basic", "advanced"])
+def test_tool_input_schema_accepts_every_api_mode(mode: str) -> None:
+    """The tool's args schema (what ``invoke`` validates against) takes every mode."""
+    from langchain_parallel.search_tool import ParallelWebSearchInput
+
+    parsed = ParallelWebSearchInput(search_queries=["parallel web systems"], mode=mode)
+    assert parsed.mode == mode
+
+
+def test_fast_mode_is_sent_to_the_api() -> None:
+    """``invoke(..., mode="fast")`` validates and forwards the mode to the SDK."""
+    tool = ParallelWebSearchTool(api_key="test-key")
+    fake = SimpleNamespace(model_dump=lambda: {"search_id": "s1", "results": []})
+    with patch.object(tool, "_client") as client:
+        client.search.return_value = fake
+        tool.invoke({"search_queries": ["parallel web systems"], "mode": "fast"})
+    assert client.search.call_args.kwargs["mode"] == "fast"
