@@ -287,7 +287,10 @@ async def main() -> None:
         print("  - Multi-query search")
         print("  - Domain filtering with SourcePolicy")
         print("  - FetchPolicy for cache control")
-        print("  - Search modes: turbo (fastest/cheapest), basic (low-latency), advanced (high-quality)")
+        print(
+            "  - Search modes: turbo (fastest/cheapest), fast (sub-second, high "
+            "quality), basic (extended snippets), advanced (high-quality)"
+        )
         print("  - Async + parallel execution")
         print("  - Metadata collection")
 

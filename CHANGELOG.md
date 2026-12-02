@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`fast` search mode** — `ParallelWebSearchTool` and `ParallelSearchRetriever` now accept `mode="fast"`, Parallel's high-quality, sub-second search tier (the mode Parallel recommends as the default for most agents). Valid modes are now `turbo`, `fast`, `basic`, and `advanced` (default `advanced`). The invalid-mode error no longer tells users to map `fast` to `basic`.
+
 ## [0.5.0] - 2026-07-13
 
 This release adds support for Parallel Search **Turbo** mode.

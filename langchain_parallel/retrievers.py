@@ -62,7 +62,7 @@ class ParallelSearchRetriever(BaseRetriever):
             Defaults to "https://api.parallel.ai".
         max_results: int
             Maximum results returned per query. 1-40 (default 5).
-        mode: Optional[Literal["basic", "advanced"]]
+        mode: Optional[Literal["turbo", "fast", "basic", "advanced"]]
             Search mode; defaults to the API default ("advanced").
         objective: Optional[str]
             Objective forwarded to the Search API on every call. Useful
