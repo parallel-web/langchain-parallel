@@ -314,16 +314,18 @@ class ParallelFindAllTool(BaseTool):
         if self._client is None:
             msg = "Parallel client not initialized."
             raise RuntimeError(msg)
-        result: Any = self._client.beta.findall.cancel(findall_id)
-        return result.model_dump() if hasattr(result, "model_dump") else dict(result)
+        self._client.beta.findall.cancel(findall_id)
+        # SDK 1.x returns no response body. Keep the public dictionary type.
+        return {}
 
     async def acancel(self, findall_id: str) -> dict[str, Any]:
         """Async cancel a running FindAll run."""
         if self._async_client is None:
             msg = "Async Parallel client not initialized."
             raise RuntimeError(msg)
-        result: Any = await self._async_client.beta.findall.cancel(findall_id)
-        return result.model_dump() if hasattr(result, "model_dump") else dict(result)
+        await self._async_client.beta.findall.cancel(findall_id)
+        # SDK 1.x returns no response body. Keep the public dictionary type.
+        return {}
 
     def _run(
         self,

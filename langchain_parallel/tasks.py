@@ -484,7 +484,7 @@ class ParallelTaskRunTool(BaseTool):
         previous_interaction_id: Optional[str],
         timeout: Optional[float],
     ) -> dict[str, Any]:
-        """Build kwargs for ``client.beta.task_run.create`` (the create+poll path).
+        """Build kwargs for ``client.task_run.create`` (the create+poll path).
 
         Used when the user passes ``mcp_servers``, ``task_spec``, or any
         other field that ``execute()`` doesn't accept.
@@ -552,7 +552,7 @@ class ParallelTaskRunTool(BaseTool):
 
         try:
             if self._needs_create_path():
-                run = self._client.beta.task_run.create(
+                run = self._client.task_run.create(
                     **self._build_create_kwargs(
                         input,
                         metadata,
@@ -576,7 +576,7 @@ class ParallelTaskRunTool(BaseTool):
                         create_kwargs["task_spec"] = create_kwargs.get(
                             "task_spec",
                         ) or {"output_schema": self.task_output_schema}
-                    run = self._client.beta.task_run.create(**create_kwargs)
+                    run = self._client.task_run.create(**create_kwargs)
                     result = self._client.task_run.result(run.run_id, timeout=timeout)
                 else:
                     result = self._client.task_run.execute(**kwargs)
@@ -621,7 +621,7 @@ class ParallelTaskRunTool(BaseTool):
                     create_kwargs["task_spec"] = create_kwargs.get(
                         "task_spec",
                     ) or {"output_schema": self.task_output_schema}
-                run = await self._async_client.beta.task_run.create(**create_kwargs)
+                run = await self._async_client.task_run.create(**create_kwargs)
                 result = await self._async_client.task_run.result(
                     run.run_id,
                     timeout=timeout,
@@ -767,7 +767,7 @@ class ParallelTaskGroup(_TaskClientMixin):
         if self._client is None:
             msg = "Parallel client not initialized."
             raise RuntimeError(msg)
-        group = self._client.beta.task_group.create(metadata=self.metadata)
+        group = self._client.task_group.create(metadata=self.metadata)
         run_inputs: list[Any] = [
             {"input": inp, "processor": self.processor} for inp in inputs
         ]
@@ -777,7 +777,7 @@ class ParallelTaskGroup(_TaskClientMixin):
         }
         if self.task_spec is not None:
             add_kwargs["default_task_spec"] = self.task_spec
-        response = self._client.beta.task_group.add_runs(
+        response = self._client.task_group.add_runs(
             group.task_group_id,
             **add_kwargs,
         )
@@ -790,7 +790,7 @@ class ParallelTaskGroup(_TaskClientMixin):
         if self._async_client is None:
             msg = "Async Parallel client not initialized."
             raise RuntimeError(msg)
-        group = await self._async_client.beta.task_group.create(
+        group = await self._async_client.task_group.create(
             metadata=self.metadata,
         )
         run_inputs: list[Any] = [
@@ -802,7 +802,7 @@ class ParallelTaskGroup(_TaskClientMixin):
         }
         if self.task_spec is not None:
             add_kwargs["default_task_spec"] = self.task_spec
-        response = await self._async_client.beta.task_group.add_runs(
+        response = await self._async_client.task_group.add_runs(
             group.task_group_id,
             **add_kwargs,
         )

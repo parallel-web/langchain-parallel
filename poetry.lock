@@ -1339,14 +1339,14 @@ files = [
 
 [[package]]
 name = "parallel-web"
-version = "0.5.1"
+version = "1.10.0"
 description = "The official Python library for the Parallel API"
 optional = false
 python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "parallel_web-0.5.1-py3-none-any.whl", hash = "sha256:7db65556a362d44ae864b5e4881a239e96377bcefbf931616d9c3b80a6124c21"},
-    {file = "parallel_web-0.5.1.tar.gz", hash = "sha256:e967f3bd1833c73db30ea11aa49f5b3248c10342af1fa768a4a290ff8f4301f6"},
+    {file = "parallel_web-1.10.0-py3-none-any.whl", hash = "sha256:c25c7ac9fdfb71e307357a99e411c49fa43bf22c99038d410aa92cc6b428994d"},
+    {file = "parallel_web-1.10.0.tar.gz", hash = "sha256:a3ec5ca75a74768cc50f70370ec5dac31f0fed00480a8252bf7ce7e82d7d858e"},
 ]
 
 [package.dependencies]
@@ -2937,4 +2937,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10,<4.0"
-content-hash = "721b1960f7f298e83a02e5e28de732db214957280734a77713f905185694521d"
+content-hash = "edc0cd737bced1cb1793897e845b63eec9c75281df89e7a07c75d8ec02ae6344"
