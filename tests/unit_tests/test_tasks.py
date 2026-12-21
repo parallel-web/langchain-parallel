@@ -5,7 +5,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import httpx
 import pytest
+from parallel import AsyncParallel, Parallel
 from pydantic import BaseModel, Field
 
 from langchain_parallel import (
@@ -235,7 +237,7 @@ def test_task_run_tool_with_mcp_servers_uses_create_path(
 ) -> None:
     """BYOMCP forces the create+result path so mcp_servers can be passed."""
     sync_client = Mock()
-    sync_client.beta.task_run.create.return_value = SimpleNamespace(run_id="tr-2")
+    sync_client.task_run.create.return_value = SimpleNamespace(run_id="tr-2")
     sync_client.task_run.result.return_value = _result(
         {"run": {"run_id": "tr-2"}, "output": "ok"},
     )
@@ -257,8 +259,8 @@ def test_task_run_tool_with_mcp_servers_uses_create_path(
 
     # Should NOT have called task_run.execute (no mcp_servers there).
     sync_client.task_run.execute.assert_not_called()
-    sync_client.beta.task_run.create.assert_called_once()
-    kwargs = sync_client.beta.task_run.create.call_args.kwargs
+    sync_client.task_run.create.assert_called_once()
+    kwargs = sync_client.task_run.create.call_args.kwargs
     assert kwargs["mcp_servers"] == [
         {
             "type": "url",
@@ -320,10 +322,10 @@ def test_task_group_run(
     mock_sync: Mock,
 ) -> None:
     sync_client = Mock()
-    sync_client.beta.task_group.create.return_value = SimpleNamespace(
+    sync_client.task_group.create.return_value = SimpleNamespace(
         task_group_id="tg-1",
     )
-    sync_client.beta.task_group.add_runs.return_value = SimpleNamespace(
+    sync_client.task_group.add_runs.return_value = SimpleNamespace(
         run_ids=["r1", "r2", "r3"],
     )
     sync_client.task_run.result.side_effect = [
@@ -337,7 +339,7 @@ def test_task_group_run(
         results = group.run(["a", "b", "c"])
     assert [r["output"] for r in results] == ["out-0", "out-1", "out-2"]
     # add_runs got 3 inputs each tagged with the configured processor.
-    add_kwargs = sync_client.beta.task_group.add_runs.call_args.kwargs
+    add_kwargs = sync_client.task_group.add_runs.call_args.kwargs
     assert len(add_kwargs["inputs"]) == 3
     assert all(i["processor"] == "lite" for i in add_kwargs["inputs"])
 
@@ -385,10 +387,10 @@ def test_enrichment_invoke(
 ) -> None:
     """Coerces pydantic inputs, passes default_task_spec to add_runs."""
     sync_client = Mock()
-    sync_client.beta.task_group.create.return_value = SimpleNamespace(
+    sync_client.task_group.create.return_value = SimpleNamespace(
         task_group_id="tg-en-1",
     )
-    sync_client.beta.task_group.add_runs.return_value = SimpleNamespace(
+    sync_client.task_group.add_runs.return_value = SimpleNamespace(
         run_ids=["r1", "r2"],
     )
     sync_client.task_run.result.side_effect = [
@@ -430,7 +432,7 @@ def test_enrichment_invoke(
         )
 
     # `default_task_spec` was passed to add_runs.
-    add_kwargs = sync_client.beta.task_group.add_runs.call_args.kwargs
+    add_kwargs = sync_client.task_group.add_runs.call_args.kwargs
     assert "default_task_spec" in add_kwargs
     spec = add_kwargs["default_task_spec"]
     assert spec["input_schema"]["type"] == "json"
@@ -444,3 +446,56 @@ def test_enrichment_invoke(
     # Results come back in the same order.
     assert results[0]["output"]["content"]["founding_year"] == 2021
     assert results[1]["output"]["content"]["founding_year"] == 2015
+
+
+@pytest.mark.asyncio
+async def test_sdk_task_routes() -> None:
+    """Exercise the installed SDK, including both async and sync resource names."""
+    paths: list[str] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        paths.append(path)
+        if path == "/v1/tasks/groups":
+            return httpx.Response(200, json={"taskgroup_id": "group1"})
+        if path == "/v1/tasks/groups/group1/runs":
+            return httpx.Response(200, json={"run_ids": ["run1"]})
+        return httpx.Response(200, json={"run_id": "run1"})
+
+    transport = httpx.MockTransport(respond)
+    with Parallel(
+        api_key="test",
+        http_client=httpx.Client(transport=transport),
+    ) as client:
+        async with AsyncParallel(
+            api_key="test",
+            http_client=httpx.AsyncClient(transport=transport),
+        ) as async_client:
+            with (
+                patch(
+                    "langchain_parallel.tasks.get_parallel_client",
+                    return_value=client,
+                ),
+                patch(
+                    "langchain_parallel.tasks.get_async_parallel_client",
+                    return_value=async_client,
+                ),
+                patch("langchain_parallel.tasks.get_api_key", return_value="test"),
+            ):
+                group = ParallelTaskGroup(processor="lite")
+                tool = ParallelTaskRunTool(processor="lite")
+            assert group._kick_off_runs(["example"]) == ["run1"]
+            assert await group._akick_off_runs(["example"]) == ["run1"]
+            args = {"input": "example", "previous_interaction_id": "i1"}
+            tool.invoke(args)
+            await tool.ainvoke(args)
+
+    assert (
+        paths
+        == [
+            "/v1/tasks/groups",
+            "/v1/tasks/groups/group1/runs",
+        ]
+        * 2
+        + ["/v1/tasks/runs", "/v1/tasks/runs/run1/result"] * 2
+    )
